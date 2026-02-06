@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Bank Auxford</title>
+<style>
+body{
+  font-family:Arial;
+  background:linear-gradient(135deg,#1e3c72,#2a5298);
+  color:#fff;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  margin:0;
+}
+.box{
+  background:#000c;
+  padding:25px;
+  border-radius:20px;
+  width:500px;
+}
+input,button{
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border:none;
+  border-radius:10px;
+}
+button{
+  background:#00c6ff;
+  font-weight:bold;
+  cursor:pointer;
+}
+hr{border:0;border-top:1px solid #444;margin:10px 0}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+  font-size:13px;
+}
+td,th{
+  border-bottom:1px solid #444;
+  padding:6px;
+  text-align:center;
+}
+.admin{color:#ff6666;font-weight:bold}
+.success{color:#00ff99}
+.note{font-size:12px;opacity:.6;text-align:center;margin-top:8px}
+</style>
+</head>
+
+<body>
+<div class="box">
+<h2>🏦 Bank Auxford</h2>
+
+<h3>🆕 Créer compte</h3>
+<input id="newName" placeholder="سمّيتك">
+<input id="newPass" type="password" placeholder="Mot de passe">
+<button onclick="createAccount()">Créer compte</button>
+
+<h3>🔑 Se connecter</h3>
+<input id="loginName" placeholder="سمّيتك">
+<input id="loginPass" type="password" placeholder="Mot de passe">
+<button onclick="loginUser()">Se connecter</button>
+
+<div id="userPanel" style="display:none">
+<p class="success">مرحبا <b id="userNameShow"></b> 😎</p>
+<p>Solde: <b id="userBalance"></b> 🪙</p>
+
+<h4>💸 تحويل فلوس</h4>
+<input id="toUser" placeholder="سمية لي غادي تبعث ليه">
+<input id="amount" type="number" placeholder="المبلغ">
+<button onclick="sendMoney()">Send</button>
+</div>
+
+<hr>
+
+<h3>👑 Admin</h3>
+<input id="adminCode" type="password" placeholder="كود الأدمن">
+<button onclick="adminLogin()">دخول Admin</button>
+
+<div id="adminPanel" style="display:none">
+<p class="admin">Admin Panel</p>
+<table>
+<thead>
+<tr><th>User</th><th>Password</th><th>Solde</th></tr>
+</thead>
+<tbody id="usersTable"></tbody>
+</table>
+</div>
+
+<p class="note">⚠️ موقع وهمي غير للضحك فقط</p>
+</div>
+
+<script>
+const ADMIN_CODE = "imo00";
+
+// تحميل الحسابات
+let users = JSON.parse(localStorage.getItem("bankUsers")) || {};
+
+// حفظ
+function saveUsers(){
+  localStorage.setItem("bankUsers", JSON.stringify(users));
+}
+
+// إنشاء حساب
+function createAccount(){
+  let n=newName.value.trim(), p=newPass.value;
+  if(!n||!p){alert("دخل المعلومات");return;}
+  if(users[n]){alert("الحساب موجود");return;}
+
+  users[n]={pass:p,balance:1000};
+  saveUsers();
+
+  userNameShow.textContent=n;
+  userBalance.textContent=users[n].balance;
+  userPanel.style.display="block";
+
+  newName.value=""; newPass.value="";
+}
+
+// تسجيل الدخول
+function loginUser(){
+  let n=loginName.value.trim(), p=loginPass.value;
+  if(!users[n]||users[n].pass!==p){
+    alert("خطأ في الدخول");
+    return;
+  }
+  userNameShow.textContent=n;
+  userBalance.textContent=users[n].balance;
+  userPanel.style.display="block";
+}
+
+// تحويل فلوس
+function sendMoney(){
+  let from = userNameShow.textContent;
+  let to = toUser.value.trim();
+  let amt = parseInt(amount.value);
+
+  if(!to || !amt || amt<=0){
+    alert("دخل المعلومات صحيحة");
+    return;
+  }
+  if(!users[to]){
+    alert("المستخدم ما كاينش");
+    return;
+  }
+  if(from===to){
+    alert("ما تقدرش تصيفط لراسك");
+    return;
+  }
+  if(users[from].balance < amt){
+    alert("الرصيد ما كافيش");
+    return;
+  }
+
+  users[from].balance -= amt;
+  users[to].balance += amt;
+  saveUsers();
+
+  userBalance.textContent = users[from].balance;
+  toUser.value=""; amount.value="";
+  alert("تم التحويل بنجاح ✅");
+}
+
+// Admin
+function adminLogin(){
+  if(adminCode.value===ADMIN_CODE){
+    adminPanel.style.display="block";
+    refreshTable();
+  }else alert("كود الأدمن غلط");
+}
+
+// تحديث جدول admin
+function refreshTable(){
+  usersTable.innerHTML="";
+  for(let u in users){
+    usersTable.innerHTML +=
+      `<tr><td>${u}</td><td>${users[u].pass}</td><td>${users[u].balance}</td></tr>`;
+  }
+}
+</script>
+</body>
+</html>
